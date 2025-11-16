@@ -1,0 +1,11 @@
+opencv-python
+ultralytics
+torch
+torchvision
+flask
+flask-cors
+flask-socketio
+python-socketio
+numpy
+pillow
+pygame

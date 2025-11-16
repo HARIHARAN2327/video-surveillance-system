@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Surveillance System - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i>
+                    <h1>Video Surveillance System</h1>
+                </div>
+                <div class="header-controls">
+                    <button id="startBtn" class="btn btn-success">
+                        <i class="fas fa-play"></i> Start
+                    </button>
+                    <button id="stopBtn" class="btn btn-danger" disabled>
+                        <i class="fas fa-stop"></i> Stop
+                    </button>
+                    <div class="status-indicator">
+                        <span id="statusText">Initializing...</span>
+                        <div id="statusDot" class="status-dot offline"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Video Feed Section -->
+            <section class="video-section">
+                <div class="video-container">
+                    <div class="video-header">
+                        <h2><i class="fas fa-video"></i> Live Feed</h2>
+                        <div class="video-controls">
+                            <button id="fullscreenBtn" class="btn btn-secondary">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                            <button id="snapshotBtn" class="btn btn-primary">
+                                <i class="fas fa-camera"></i> Snapshot
+                            </button>
+                        </div>
+                    </div>
+                    <div class="video-feed">
+                        <img id="videoStream" src="/video_feed" alt="Live Video Feed">
+                        <div id="videoOverlay" class="video-overlay">
+                            <div class="overlay-info">
+                                <div class="info-item">
+                                    <span class="label">FPS:</span>
+                                    <span id="fpsDisplay">0</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="label">Motion:</span>
+                                    <span id="motionDisplay">None</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="label">Detections:</span>
+                                    <span id="detectionDisplay">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- System Status -->
+                <section class="dashboard-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-server"></i> System Status</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="status-grid">
+                            <div class="status-item">
+                                <span class="label">Camera:</span>
+                                <span id="cameraStatus" class="status-value">Unknown</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="label">AI Model:</span>
+                                <span id="modelStatus" class="status-value">Unknown</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="label">Motion Detection:</span>
+                                <span id="motionStatus" class="status-value">Unknown</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="label">Database:</span>
+                                <span id="dbStatus" class="status-value">Unknown</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Statistics -->
+                <section class="dashboard-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-bar"></i> Statistics</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-value" id="totalEvents">0</div>
+                                <div class="stat-label">Total Events</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="eventsToday">0</div>
+                                <div class="stat-label">Events Today</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="totalSnapshots">0</div>
+                                <div class="stat-label">Snapshots</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="activeAlerts">0</div>
+                                <div class="stat-label">Active Alerts</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Recent Alerts -->
+                <section class="dashboard-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-bell"></i> Recent Alerts</h3>
+                        <button id="refreshAlertsBtn" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <div class="card-content">
+                        <div id="alertsList" class="alerts-list">
+                            <div class="no-data">No alerts yet</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Recent Events -->
+                <section class="dashboard-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-history"></i> Recent Events</h3>
+                        <button id="refreshEventsBtn" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <div class="card-content">
+                        <div id="eventsList" class="events-list">
+                            <div class="no-data">No events yet</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Settings Panel -->
+        <div id="settingsPanel" class="settings-panel">
+            <div class="settings-header">
+                <h3><i class="fas fa-cog"></i> System Settings</h3>
+                <button id="closeSettingsBtn" class="btn btn-sm btn-secondary">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="settings-content">
+                <div class="settings-section">
+                    <h4>Camera Settings</h4>
+                    <div class="setting-item">
+                        <label for="brightnessSlider">Brightness:</label>
+                        <input type="range" id="brightnessSlider" min="0" max="100" value="50">
+                        <span id="brightnessValue">50</span>
+                    </div>
+                    <div class="setting-item">
+                        <label for="contrastSlider">Contrast:</label>
+                        <input type="range" id="contrastSlider" min="0" max="100" value="50">
+                        <span id="contrastValue">50</span>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h4>Detection Settings</h4>
+                    <div class="setting-item">
+                        <label for="confidenceSlider">Confidence Threshold:</label>
+                        <input type="range" id="confidenceSlider" min="0" max="100" value="50">
+                        <span id="confidenceValue">50%</span>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h4>Motion Detection</h4>
+                    <div class="setting-item">
+                        <label for="motionThresholdSlider">Motion Threshold:</label>
+                        <input type="range" id="motionThresholdSlider" min="0" max="100" value="25">
+                        <span id="motionThresholdValue">25</span>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h4>Alert Settings</h4>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="emailAlerts" checked>
+                            Email Alerts
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="soundAlerts" checked>
+                            Sound Alerts
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Button -->
+        <button id="openSettingsBtn" class="settings-toggle">
+            <i class="fas fa-cog"></i>
+        </button>
+
+        <!-- Notifications -->
+        <div id="notifications" class="notifications"></div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p>Initializing system...</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
